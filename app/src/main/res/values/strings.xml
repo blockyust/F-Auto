@@ -359,6 +359,8 @@
     <string name="standalone_need_root">Needs root or Shizuku. Set one up in Audio settings, then come back.</string>
     <string name="standalone_not_native">Not an Android Auto app · parked use</string>
     <string name="standalone_starting">Starting…</string>
+    <string name="vato_back" translatable="false">Back</string>
+    <string name="vato_previous_app" translatable="false">Previous app</string>
     <string name="standalone_paused_driving">Paused while driving.</string>
     <!-- browser: the in-car WebView browser -->
     <string name="browser_app_label">Browser</string>

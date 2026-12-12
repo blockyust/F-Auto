@@ -28,6 +28,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import net.prototux.aare.R
 import net.prototux.aare.host.CarRuntime
 import net.prototux.aare.launch.AppLauncher
@@ -50,14 +60,18 @@ internal fun StandaloneAppScreen(runtime: CarRuntime, driving: Boolean, packageN
     var started by remember(packageName) { mutableStateOf(false) }
     val paused = driving && !navigation
 
-    DisposableEffect(packageName) {
-        // Hardware / head-unit Back goes to the launched app.
-        val back: () -> Boolean = {
+    // Back inside the launched app (also used by the on-screen button below).
+    val back: () -> Boolean = remember(packageName) {
+        {
             val t = android.os.SystemClock.uptimeMillis()
             launcher.key(t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)
             launcher.key(t, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)
             launcher.connected
         }
+    }
+
+    DisposableEffect(packageName) {
+        // Hardware / head-unit Back goes to the launched app.
         runtime.screenBack = back
         onDispose {
             if (runtime.screenBack === back) runtime.screenBack = null
@@ -115,8 +129,28 @@ internal fun StandaloneAppScreen(runtime: CarRuntime, driving: Boolean, packageN
                     .background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 12.dp, vertical = 3.dp),
             )
             if (!started) Placeholder(stringResource(R.string.standalone_starting), loading = true)
+            // F-Auto (Vato): on-screen buttons, for head units without a Back key.
+            // Top: Back inside the app. Bottom: switch to the previous car app.
+            Column(
+                Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OverlayButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.vato_back)) { back() }
+                OverlayButton(Icons.Rounded.SwapHoriz, stringResource(R.string.vato_previous_app)) { runtime.openPreviousApp() }
+            }
         } else {
             Placeholder(stringResource(R.string.standalone_paused_driving), loading = false, icon = Icons.Rounded.PauseCircle)
         }
+    }
+}
+
+/** A round, semi-transparent button that floats over the launched app. */
+@Composable
+private fun OverlayButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(30.dp))
     }
 }

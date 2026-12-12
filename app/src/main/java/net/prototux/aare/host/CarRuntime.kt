@@ -425,10 +425,16 @@ class CarRuntime(
         val assistantPkg = assistantPackage()
         carApps.clear()
         val entries = ArrayList<CarAppEntry>()
+        // F-Auto (Vato): an app ticked under "Apps on the car screen" opens as that phone app, not as
+        // its media/car-app tile. Many apps (YouTube, Telegram, Stremio) expose a media service that
+        // only accepts Google's own Android Auto and refuses us, and that tile used to block the
+        // phone-app tile from ever showing up.
+        val standalonePkgs: Set<String> =
+            if (settings.standaloneApps && AppLauncher.available(context)) settings.standaloneAppPackages else emptySet()
         for (app in found) {
             val id = carId(app)
             carApps[id] = app
-            if (app.packageName in hidden) continue
+            if (app.packageName in hidden || app.packageName in standalonePkgs) continue
             val kind = when {
                 app.isNavigation -> CarAppKind.NAVIGATION
                 app.packageName == assistantPkg -> CarAppKind.ASSISTANT
@@ -438,7 +444,7 @@ class CarRuntime(
         }
         for (m in media.apps.value) {
             // An app that has a car UI of its own is shown once, as that.
-            if (m.packageName in hidden || entries.any { it.packageName == m.packageName }) continue
+            if (m.packageName in hidden || m.packageName in standalonePkgs || entries.any { it.packageName == m.packageName }) continue
             entries += CarAppEntry(mediaId(m.packageName), m.packageName, m.label, m.icon, CarAppKind.MEDIA)
         }
         // Built in, like Android Auto's: calls and the car-side settings.
@@ -752,6 +758,16 @@ class CarRuntime(
         } else {
             notice(context.getString(R.string.notif_assistant_title), context.getString(R.string.notif_assistant_cant_open, label))
         }
+    }
+
+    /** F-Auto (Vato): switch to the app used before the current one, or the dashboard if there is none. */
+    fun openPreviousApp() {
+        val current = (ui.screen as? CarScreen.App)?.appId
+        val previous = ui.recentAppIds.asSequence()
+            .filter { it != current }
+            .mapNotNull { id -> ui.apps.firstOrNull { it.id == id } }
+            .firstOrNull()
+        if (previous != null) actions.openApp(previous) else actions.goHome()
     }
 
     /** Set by a screen with its own back stack (a conversation in a messaging app): true if it handled back. */
